@@ -1,0 +1,18 @@
+from fastapi import FastAPI
+from database import db # අපි කලින් හදපු database connection එක මෙතනට ගන්නවා
+from routes import test_routes # අර හදපු රවුටර් එක ගේනවා
+
+app = FastAPI(
+    title="GeoBlood API",
+    description="Backend API for Smart Blood Donor Matching System",
+    version="1.0.0"
+)
+
+
+
+# Router එක ප්‍රධාන ඇප් එකට සම්බන්ඳ කිරීම
+app.include_router(test_routes.router)
+
+@app.get("/")
+def read_root():
+    return {"message": "Welcome to GeoBlood API!"}
