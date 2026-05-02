@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException, status
-from models.auth_model import LoginRequest, TokenResponse
+from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi.security import OAuth2PasswordRequestForm # <--- අලුතින් ගෙනාපු එක
+from models.auth_model import TokenResponse
 from database import db
 from utils.security import verify_password, create_access_token
 
@@ -8,19 +9,19 @@ router = APIRouter(
     tags=["Authentication (Login)"]
 )
 
+# මෙතන credentials වලට ගන්නේ OAuth2PasswordRequestForm කියන එක
 @router.post("/login", response_model=TokenResponse)
-def login_user(credentials: LoginRequest):
+def login_user(credentials: OAuth2PasswordRequestForm = Depends()):
     """
-    Authenticate a user (Donor, Hospital, or Admin) and return a JWT token.
+    Authenticate a user and return a JWT token (Using OAuth2 Form Data).
     """
-    # 1. Find the user by email in the database
-    user = db.donors.find_one({"email": credentials.email})
+    # 1. Swagger UI එකෙන් එවන්නේ 'username' කියලා වුණාට, අපි ඒක අපේ 'email' එක විදියට සලකනවා
+    user = db.donors.find_one({"email": credentials.username})
     
-    # If not found in donors, you can later check in 'hospitals' or 'admins' collections
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password." # Never specify which one is wrong (Security Rule)
+            detail="Invalid email or password."
         )
         
     # 2. Verify the password
@@ -30,8 +31,7 @@ def login_user(credentials: LoginRequest):
             detail="Invalid email or password."
         )
         
-    # 3. If valid, create JWT Token
-    # We store their ID and Role inside the token
+    # 3. Create JWT Token
     token_data = {
         "sub": str(user["_id"]), 
         "role": user.get("role", "donor")
@@ -39,7 +39,7 @@ def login_user(credentials: LoginRequest):
     
     token = create_access_token(data=token_data)
     
-    # 4. Return the Token and basic info to the frontend
+    # 4. Return the Token
     return {
         "access_token": token,
         "token_type": "bearer",

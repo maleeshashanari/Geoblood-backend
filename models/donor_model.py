@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field
-from typing import List
+from typing import List, Optional
 from datetime import datetime
 
 
@@ -82,3 +82,31 @@ class DonorCreate(BaseModel):
         default_factory=datetime.utcnow,
         description="UTC Timestamp of when the account was created"
     )
+    
+    
+
+
+class DonorResponse(BaseModel):
+    """
+    Frontend එකට දත්ත යැවීමේදී මුරපද (Passwords) වැනි රහසිගත දේවල් 
+    ඉවත් කර යැවීම සඳහා වන අච්චුව.
+    """
+    id: str
+    full_name: str
+    email: EmailStr
+    blood_group: str
+    phone_number: str
+    home_location: GeoLocation
+    is_available: bool
+    role: str
+    
+class DonorUpdate(BaseModel):
+    """
+    පැතිකඩ යාවත්කාලීන කිරීමේදී භාවිතා කරන අච්චුව (Partial Update).
+    මෙහි ඇති සියලුම දත්ත 'Optional' (විකල්ප) වේ.
+    """
+    full_name: Optional[str] = Field(None, min_length=3)
+    phone_number: Optional[str] = Field(None, min_length=10, max_length=15)
+    home_location: Optional[GeoLocation] = None
+    is_available: Optional[bool] = None
+    blood_group: Optional[str] = None
