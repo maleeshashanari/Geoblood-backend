@@ -77,6 +77,11 @@ class DonorCreate(BaseModel):
         default="donor",
         description="System role assigned to the user"
     )
+    
+    is_phone_verified: bool = Field(
+    default=False, 
+    description="Whether the phone number has been verified"
+)
 
     created_at: datetime = Field(
         default_factory=datetime.utcnow,
@@ -110,3 +115,12 @@ class DonorUpdate(BaseModel):
     home_location: Optional[GeoLocation] = None
     is_available: Optional[bool] = None
     blood_group: Optional[str] = None
+    
+    
+    
+class OTPVerify(BaseModel):
+    """
+    OTP කේතය තහවුරු කිරීම සඳහා Frontend එකෙන් එවන දත්ත.
+    """
+    email: EmailStr
+    otp_code: str    

@@ -1,8 +1,10 @@
+from datetime import timedelta, datetime
 from fastapi import APIRouter, HTTPException, status, Depends
-from models.donor_model import DonorCreate, DonorResponse, DonorUpdate
+from models.donor_model import DonorCreate, DonorResponse, DonorUpdate, OTPVerify
 from database import db
 from utils.security import hash_password
-from utils.dependencies import get_current_user # For protected routes (if needed in the future)
+from utils.dependencies import get_current_user  # For protected routes (if needed in the future)
+from utils.sms import send_otp_sms, generate_otp  # For sending OTP SMS to donors
 
 # Configure the Router (Prefix and Swagger UI tag)
 router = APIRouter(
@@ -12,59 +14,51 @@ router = APIRouter(
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register_donor(donor: DonorCreate):
-    """
-    Register a new blood donor in the system.
-    """
-    # 1. Check if a user with this email already exists in the database
+    # 1. Check email (same as before)
     existing_user = db.donors.find_one({"email": donor.email})
     if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, 
-            detail="This email address is already registered."
-        )
+        raise HTTPException(status_code=400, detail="This email address is already registered.")
 
-    # 2. Convert the Pydantic model to a Python dictionary
-    donor_dict = donor.model_dump() 
-
-    # 3. Hash the raw password, remove the raw one, and store the hash
+    donor_dict = donor.model_dump()
     raw_password = donor_dict.pop("password")
     donor_dict["password_hash"] = hash_password(raw_password)
-    
-    # Note: We do NOT hash the phone_number because the backend needs 
-    # the actual number to send SMS alerts via Twilio later.
+
+    # 🔴 New addition: Generate OTP and set a 5‑minute expiry time
+    otp_code = generate_otp()
+    otp_expiry_time = datetime.utcnow() + timedelta(minutes=5)
+
+    donor_dict["otp_code"] = otp_code
+    donor_dict["otp_expiry"] = otp_expiry_time
 
     try:
-        # 4. Insert the processed data into the 'donors' collection
+        # Insert into database
         result = db.donors.insert_one(donor_dict)
-        
-        # 5. Return a success response to the frontend client
+
+        # 🔴 New addition: Send the SMS via the phone!
+        # (This can also be done as a background task, but for simplicity we do it here)
+        send_otp_sms(donor.phone_number, otp_code)
+
         return {
-            "message": "Donor registered successfully!",
+            "message": "Donor registered! Please enter the OTP code sent to your phone.",
             "donor_id": str(result.inserted_id)
         }
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
-            detail=f"Database error occurred: {str(e)}"
-        )
-        
-        
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 
 @router.get("/me", response_model=DonorResponse)
 def get_my_profile(current_user: dict = Depends(get_current_user)):
     """
-    Login වී ඇති දායකයාගේ (Donor) තොරතුරු ලබා දීම (Protected Route).
+    Return the information of the logged‑in donor (protected route).
     """
-    # මෙතන අපිට මොකුත් ලොකු කෝඩ් එකක් ලියන්න ඕන නෑ!
-    # Dependency එකෙන් (get_current_user) Token එක check කරලා, 
-    # database එකෙන් user ව අරන් කෙලින්ම 'current_user' එකට දෙනවා.
-    return current_user        
+    # We don't need any complex code here!
+    # The dependency (get_current_user) checks the token and returns the user from the database.
+    return current_user
 
 
 @router.put("/me", response_model=DonorResponse)
 def update_my_profile(
-    update_data: DonorUpdate, 
+    update_data: DonorUpdate,
     current_user: dict = Depends(get_current_user)
 ):
     """
@@ -91,7 +85,7 @@ def update_my_profile(
     # 4. Retrieve the updated data from the database and send it to the frontend
     updated_user = db.donors.find_one({"_id": current_user["_id"]})
     updated_user["id"] = str(updated_user["_id"])
-    
+
     return updated_user
 
 
@@ -115,3 +109,37 @@ def delete_my_profile(current_user: dict = Depends(get_current_user)):
         "message": "Your account has been successfully removed from the system.",
         "deleted_id": str(current_user["_id"])
     }
+
+
+@router.post("/verify-otp", status_code=status.HTTP_200_OK)
+def verify_phone_number(data: OTPVerify):
+    """
+    Verify the phone number by checking the OTP code provided by the user.
+    """
+    # 1. Find the user by email
+    user = db.donors.find_one({"email": data.email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    # 2. Check if already verified
+    if user.get("is_phone_verified"):
+        return {"message": "This account is already verified."}
+
+    # 3. Check if OTP matches
+    if user.get("otp_code") != data.otp_code:
+        raise HTTPException(status_code=400, detail="The OTP code you entered is incorrect.")
+
+    # 4. Check if the 5 minutes have expired
+    if datetime.utcnow() > user.get("otp_expiry", datetime.utcnow()):
+        raise HTTPException(status_code=400, detail="The OTP code has expired. Please request a new code.")
+
+    # 5. If everything is correct, set is_phone_verified = True in the database and remove OTP data
+    db.donors.update_one(
+        {"_id": user["_id"]},
+        {
+            "$set": {"is_phone_verified": True},
+            "$unset": {"otp_code": "", "otp_expiry": ""}  # Remove for security
+        }
+    )
+
+    return {"message": "Phone number successfully verified!"}
