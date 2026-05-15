@@ -78,9 +78,15 @@ class DonorCreate(BaseModel):
         description="System role assigned to the user"
     )
     
-    is_phone_verified: bool = Field(
+    # is_phone_verified: bool = Field(
+    # default=False, 
+    # description="Whether the phone number has been verified"
+# )
+
+# Replace is_phone_verified with this
+    is_email_verified: bool = Field(
     default=False, 
-    description="Whether the phone number has been verified"
+    description="Whether the email address has been verified"
 )
 
     created_at: datetime = Field(
