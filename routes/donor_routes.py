@@ -4,7 +4,9 @@ from models.donor_model import DonorCreate, DonorResponse, DonorUpdate, OTPVerif
 from database import db
 from utils.security import hash_password
 from utils.dependencies import get_current_user  # For protected routes (if needed in the future)
-from utils.sms import send_otp_sms, generate_otp  # For sending OTP SMS to donors
+# from utils.sms import send_otp_sms, generate_otp  # For sending OTP SMS to donors
+# sms වෙනුවට email_service ගෙනෙන්න
+from utils.email_service import generate_otp, send_otp_email
 
 # Configure the Router (Prefix and Swagger UI tag)
 router = APIRouter(
@@ -31,15 +33,14 @@ def register_donor(donor: DonorCreate):
     donor_dict["otp_expiry"] = otp_expiry_time
 
     try:
-        # Insert into database
+       # After inserting into the database... (inside the try block)
         result = db.donors.insert_one(donor_dict)
-
-        # 🔴 New addition: Send the SMS via the phone!
-        # (This can also be done as a background task, but for simplicity we do it here)
-        send_otp_sms(donor.phone_number, otp_code)
-
+        
+        # 🔴 New change: Send an email instead of SMS
+        send_otp_email(donor.email, otp_code)
+        
         return {
-            "message": "Donor registered! Please enter the OTP code sent to your phone.",
+            "message": "Donor registered! Please enter the OTP code sent to your email account.",
             "donor_id": str(result.inserted_id)
         }
     except Exception as e:
@@ -134,12 +135,23 @@ def verify_phone_number(data: OTPVerify):
         raise HTTPException(status_code=400, detail="The OTP code has expired. Please request a new code.")
 
     # 5. If everything is correct, set is_phone_verified = True in the database and remove OTP data
+    # db.donors.update_one(
+    #     {"_id": user["_id"]},
+    #     {
+    #         "$set": {"is_phone_verified": True},
+    #         "$unset": {"otp_code": "", "otp_expiry": ""}  # Remove for security
+    #     }
+    # )
+
+    # return {"message": "Phone number successfully verified!"}
+    
+    # 5. If everything is correct, set is_email_verified = True in the database
     db.donors.update_one(
         {"_id": user["_id"]},
         {
-            "$set": {"is_phone_verified": True},
-            "$unset": {"otp_code": "", "otp_expiry": ""}  # Remove for security
+            "$set": {"is_email_verified": True},
+            "$unset": {"otp_code": "", "otp_expiry": ""}
         }
     )
 
-    return {"message": "Phone number successfully verified!"}
+    return {"message": "Email address successfully verified!"}
