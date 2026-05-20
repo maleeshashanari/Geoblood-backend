@@ -1,1 +1,0 @@
-print("Hello GeoBlood Team!This is dasuni,and my Git is working perfectly! test 002 ")
