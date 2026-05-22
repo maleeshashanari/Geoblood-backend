@@ -57,55 +57,63 @@ def get_my_profile(current_user: dict = Depends(get_current_user)):
     return current_user
 
 
-@router.put("/me", response_model=DonorResponse)
+# TODO 1: Use the correct HTTP method decorator for UPDATING data.
+@router.________("/me", response_model=DonorResponse)
 def update_my_profile(
     update_data: DonorUpdate,
-    current_user: dict = Depends(get_current_user)
+    # TODO 2: Inject the dependency function that extracts and verifies the logged-in user's token.
+    # 🔍 Hint: Google -> "fastapi Depends"
+    current_user: dict = ________(get_current_user)
 ):
     """
     Update the information of the logged-in donor.
     """
-    # 1. Extract only the data sent by the frontend (exclude_unset=True)
-    # This prevents fields not sent by the user from being set to 'None' in the database.
-    update_dict = update_data.model_dump(exclude_unset=True)
+    # TODO 3: Convert the Pydantic model to a dictionary.
+    # CRITICAL: We ONLY want to include fields the user actually sent, not the 'None' values.
+    # 🔍 Hint: Google -> "pydantic model_dump exclude_unset"
+    update_dict = update_data.________(________=True)
 
-    # 2. If no data was sent, return an error
+    # If no data was sent, return an error
     if not update_dict:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No data provided for update."
         )
 
-    # 3. Update only the relevant user's data in MongoDB ($set)
-    # current_user["_id"] ensures we target exactly this user.
+    # TODO 4: Use the MongoDB operator that modifies specific fields without replacing the entire document.
+    # 🔍 Hint: Google -> "mongodb update set operator"
     db.donors.update_one(
         {"_id": current_user["_id"]},
-        {"$set": update_dict}
+        {"________": update_dict}
     )
 
-    # 4. Retrieve the updated data from the database and send it to the frontend
+    # Retrieve the updated data from the database and send it to the frontend
     updated_user = db.donors.find_one({"_id": current_user["_id"]})
     updated_user["id"] = str(updated_user["_id"])
 
     return updated_user
 
 
-@router.delete("/me", status_code=status.HTTP_200_OK)
+# TODO 5: Use the correct HTTP method decorator for DELETING data.
+@router.________("/me", status_code=status.HTTP_200_OK)
 def delete_my_profile(current_user: dict = Depends(get_current_user)):
     """
     Permanently delete the logged-in donor's account from the system (Hard Delete).
     """
-    # 1. Completely delete the relevant user's document from MongoDB
-    result = db.donors.delete_one({"_id": current_user["_id"]})
+    # TODO 6: Call the PyMongo method to delete exactly one document that matches the given query.
+    # 🔍 Hint: Google -> "pymongo delete one document"
+    result = db.donors.________({"_id": current_user["_id"]})
 
-    # 2. Check if the deletion was successful
-    if result.deleted_count == 0:
+    # TODO 7: Check the property of the result object to see how many documents were actually deleted.
+    # If it's 0, it means the deletion failed.
+    # 🔍 Hint: Google -> "pymongo DeleteResult count"
+    if result.________ == 0:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Sorry, an error occurred while deleting the account."
         )
 
-    # 3. Return success message
+    # Return success message
     return {
         "message": "Your account has been successfully removed from the system.",
         "deleted_id": str(current_user["_id"])

@@ -1,20 +1,30 @@
-from pydantic import BaseModel, EmailStr, Field
-from typing import List, Optional
-from datetime import datetime
+# TODO 1: Import 'BaseModel', 'EmailStr', and 'Field' from the pydantic library.
+# 🔍 Hint: Google -> "how to import BaseModel and Field in pydantic"
+from pydantic import ________, ________, ________
+
+# TODO 2: Import 'List' and 'Optional' from the typing library.
+from typing import ________, ________
+
+# TODO 3: Import 'datetime' from the datetime library.
+from datetime import ________
 
 
 # ==========================================
 # 1. GeoLocation Model (For Spatial Queries)
 # ==========================================
-class GeoLocation(BaseModel):
+# TODO 4: What class must every Pydantic model inherit from?
+class GeoLocation(________):
     """
     Sub-model to represent a GeoJSON Point.
     Used for MongoDB spatial queries ($near) to find closest donors.
     """
-    type: str = Field(default="Point", description="GeoJSON type, always 'Point'")
+    # TODO 5: How do you set a default value of "Point" inside a Field?
+    # 🔍 Hint: Google -> "pydantic Field default value"
+    type: str = Field(________="Point", description="GeoJSON type, always 'Point'")
 
-    # Expected format: [Longitude, Latitude]
-    coordinates: List[float] = Field(
+    # TODO 6: Provide the type hint for a list of floats.
+    # 🔍 Hint: Google -> "python typing list of floats"
+    coordinates: ________[________] = Field(
         ...,
         min_length=2,
         max_length=2,
@@ -26,18 +36,20 @@ class GeoLocation(BaseModel):
 # ==========================================
 # 2. DonorCreate Model (For Registration)
 # ==========================================
-class DonorCreate(BaseModel):
+class DonorCreate(________):
     """
     Main model for validating incoming Donor Registration data.
     FastAPI will use this to automatically validate POST requests.
     """
+    # TODO 7: How do you specify that the string must have a minimum of 3 characters?
     full_name: str = Field(
         ...,
-        min_length=3,
+        ________=3,
         description="Full name of the blood donor"
     )
 
-    email: EmailStr = Field(
+    # TODO 8: What Pydantic type automatically validates if a string is a real email? (Check your imports!)
+    email: ________ = Field(
         ...,
         description="A valid email address for authentication"
     )
@@ -61,7 +73,8 @@ class DonorCreate(BaseModel):
         description="Contact number including country code (e.g., +9477...)"
     )
 
-    home_location: GeoLocation = Field(
+    # TODO 9: Use the 'GeoLocation' class we created above as the type for this field.
+    home_location: ________ = Field(
         ...,
         description="Donor's registered home location as a GeoJSON object"
     )
@@ -78,55 +91,65 @@ class DonorCreate(BaseModel):
         description="System role assigned to the user"
     )
     
-    # is_phone_verified: bool = Field(
-    # default=False, 
-    # description="Whether the phone number has been verified"
-# )
-
-# Replace is_phone_verified with this
     is_email_verified: bool = Field(
-    default=False, 
-    description="Whether the email address has been verified"
-)
+        default=False, 
+        description="Whether the email address has been verified"
+    )
 
+    # TODO 10: How do you dynamically generate the current UTC time when a record is created?
+    # 🔍 Hint: Google -> "pydantic default_factory datetime"
     created_at: datetime = Field(
-        default_factory=datetime.utcnow,
+        ________=datetime.utcnow,
         description="UTC Timestamp of when the account was created"
     )
     
-    
 
-
+# ==========================================
+# 3. DonorResponse Model (For Sending Data Out)
+# ==========================================
 class DonorResponse(BaseModel):
     """
-    Frontend එකට දත්ත යැවීමේදී මුරපද (Passwords) වැනි රහසිගත දේවල් 
-    ඉවත් කර යැවීම සඳහා වන අච්චුව.
+    Template for sending data to the frontend.
+    Notice how 'password' is intentionally left out to prevent data leaks!
     """
     id: str
     full_name: str
-    email: EmailStr
+    # TODO 11: Set the correct types based on the DonorCreate model.
+    email: ________
     blood_group: str
     phone_number: str
-    home_location: GeoLocation
+    home_location: ________
     is_available: bool
     role: str
     
+    
+# ==========================================
+# 4. DonorUpdate Model (For Profile Edits)
+# ==========================================
 class DonorUpdate(BaseModel):
     """
-    පැතිකඩ යාවත්කාලීන කිරීමේදී භාවිතා කරන අච්චුව (Partial Update).
-    මෙහි ඇති සියලුම දත්ත 'Optional' (විකල්ප) වේ.
+    Template used for partial profile updates.
+    All fields are 'Optional' because the user might only update one thing at a time.
     """
-    full_name: Optional[str] = Field(None, min_length=3)
-    phone_number: Optional[str] = Field(None, min_length=10, max_length=15)
-    home_location: Optional[GeoLocation] = None
-    is_available: Optional[bool] = None
-    blood_group: Optional[str] = None
+    # TODO 12: Wrap these types so they accept either the value OR 'None'.
+    # 🔍 Hint: Google -> "python typing optional"
+    full_name: ________[str] = Field(None, min_length=3)
+    phone_number: ________[str] = Field(None, min_length=10, max_length=15)
+    home_location: ________[GeoLocation] = None
+    is_available: ________[bool] = None
+    blood_group: ________[str] = None
     
     
-    
+# ==========================================
+# 5. OTP & Utility Models
+# ==========================================
 class OTPVerify(BaseModel):
     """
-    OTP කේතය තහවුරු කිරීම සඳහා Frontend එකෙන් එවන දත්ත.
+    Data sent from the frontend to verify an OTP code.
     """
-    email: EmailStr
+    email: ________
     otp_code: str    
+    
+class DonordeleteResponse(BaseModel):
+    email: ________
+    message: str
