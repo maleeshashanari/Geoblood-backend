@@ -4,8 +4,8 @@ import os
 
 # TODO 1: Import 'MIMEText' and 'MIMEMultipart' from Python's built-in email library.
 # 🔍 Hint: Google -> "python how to import MIMEText and MIMEMultipart"
-from email.mime.text import ________
-from email.mime.multipart import ________
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from dotenv import load_dotenv
 
 # Load environment variables from the .env file
@@ -19,7 +19,7 @@ def generate_otp() -> str:
     """Generates a random 6-digit code (OTP)."""
     # TODO 2: Use the 'random' module to generate a random integer between 100000 and 999999.
     # 🔍 Hint: Google -> "python random integer between two numbers"
-    return str(random.________(100000, 999999))
+    return str(random.randint(100000, 999999))
 
 
 def send_otp_email(target_email: str, otp_code: str) -> bool:
@@ -29,7 +29,7 @@ def send_otp_email(target_email: str, otp_code: str) -> bool:
     try:
         # TODO 3: Initialize the email message as a "multipart/alternative" object.
         # This allows us to send nicely formatted HTML emails instead of just plain text.
-        message = ________("alternative")
+        message = MIMEMultipart("alternative")
         
         message["Subject"] = "GeoBlood - Account Verification Code"
         message["From"] = f"GeoBlood System <{SENDER_EMAIL}>"
@@ -52,19 +52,19 @@ def send_otp_email(target_email: str, otp_code: str) -> bool:
         """
         
         # TODO 4: Convert the HTML string above into a MIMEText object.
-        part = ________(html, "html")
+        part = MIMEText(html, "html")
         message.attach(part)
 
         # TODO 5: Connect to the Gmail SMTP server using a secure SSL connection on port 465.
         # 🔍 Hint: Google -> "python smtplib.SMTP_SSL gmail"
-        context = smtplib.________("smtp.gmail.com", 465)
+        context = smtplib.("smtp.gmail.com", 465)
         
         # TODO 6: Log in to the sender email account using the credentials from the .env file.
-        context.________(SENDER_EMAIL, SENDER_PASSWORD)
+        context.login(SENDER_EMAIL, SENDER_PASSWORD)
         
         # TODO 7: Send the email! You need to pass the sender, the target, and the message as a string.
         # 🔍 Hint: Google -> "python smtplib sendmail message as string"
-        context.________(SENDER_EMAIL, target_email, message.________())
+        context.sendmail(SENDER_EMAIL, target_email, message.as_string())
         
         # Close the connection
         context.quit()
@@ -75,3 +75,7 @@ def send_otp_email(target_email: str, otp_code: str) -> bool:
     except Exception as e:
         print(f"❌ Error sending email: {e}")
         return False
+
+
+
+        
