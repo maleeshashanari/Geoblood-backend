@@ -1,22 +1,31 @@
 import os
-from pymongo import MongoClient
-from pymongo.errors import ConnectionFailure
-from dotenv import load_dotenv
+# TODO 1: Import 'MongoClient' and 'ConnectionFailure' from the pymongo library.
+# 🔍 Hint: Google -> "how to import MongoClient pymongo"
+from ________ import ________, ________
 
-# .env file එකේ තියෙන දත්ත කියවීම
-load_dotenv()
+# TODO 2: Import 'load_dotenv' to read our secret variables from the .env file.
+from ________ import ________
 
-MONGODB_URL = os.getenv("MONGODB_URL")
+# TODO 3: Call the function to load the environment variables.
+________()
 
-# MongoDB එකට Connect වීම
+# TODO 4: Use the 'os' module to fetch the "MONGODB_URL" from the environment.
+# 🔍 Hint: Google -> "python os.getenv"
+MONGODB_URL = os.________("MONGODB_URL")
+
+# Connect to MongoDB
 try:
-    client = MongoClient(MONGODB_URL)
+    # TODO 5: Initialize the MongoClient using the URL we just fetched.
+    client = ________(________)
 
-    # "geoblood_db" කියන අපේ ප්‍රධාන database එක තෝරාගැනීම
-    db = client.geoblood_db
+    # TODO 6: Select our specific database named "geoblood_db".
+    # 🔍 Hint: Google -> "pymongo select database"
+    db = client.________
 
-    # Connection එක හරිද කියලා check කරන්න Ping එකක් යවනවා
-    client.admin.command('ping')
+    # TODO 7: Send a 'ping' command to the admin database to verify the connection is actually working.
+    # 🔍 Hint: Google -> "pymongo ping database"
+    client.admin.________('ping')
+    
     print("✅ Great! Successfully connected to the MongoDB Atlas database.")
 
 except ConnectionFailure:
