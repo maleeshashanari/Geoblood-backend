@@ -3,7 +3,7 @@ import shutil
 import os
 import bcrypt
 from database import db
-from models.hospital_model import HospitalCreate
+from models.hospital_model import HospitalCreate,HospitalLogin
 from utils.security import hash_password
 
 router = APIRouter(prefix="/api/hospitals", tags=["Hospitals"])
@@ -57,4 +57,15 @@ def register_hospital(hospital: HospitalCreate):
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Database error: {str(e)}")
     
-       
+
+# create login endpoint for hospitals
+@router.post("/login")
+def login_hospital(credentials: HospitalLogin):
+    hospital = db.hospitals.find_one({"req_number": credentials.req_number})
+    if not hospital:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid registration number or password.")
+    
+    if not bcrypt.checkpw(credentials.password.encode('utf-8'), hospital["password_hash"]):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid registration number or password.")
+    
+    return {"message": "Login successful", "hospital_id": str(hospital["_id"])}    

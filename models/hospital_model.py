@@ -1,5 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
+import datetime
 
 
 class HospitalCreate(BaseModel):
@@ -17,5 +18,13 @@ class HospitalCreate(BaseModel):
     verification_document_url: str = Field(description="URL or path to the hospital's verification document")
     is_verified: bool = Field(default=False, description="Indicates whether the hospital has been verified by the admin")
     
-    created_at: Optional[str] = Field(default=None, description="Timestamp when the hospital was registered")
-    updated_at: Optional[str] = Field(default=None, description="Timestamp when the hospital information was last updated")
+    created_at: Optional[str] = Field(default=datetime.datetime.now(), description="Timestamp when the hospital was registered")
+    updated_at: Optional[str] = Field(default=datetime.datetime.now(), description="Timestamp when the hospital information was last updated")
+
+# hospital login part
+class HospitalLogin(BaseModel):
+    req_number: str = Field(..., description="Registration number of the hospital")
+    password: str = Field(..., description="Password for hospital account")
+    
+    
+    
