@@ -57,7 +57,7 @@ def send_otp_email(target_email: str, otp_code: str) -> bool:
 
         # TODO 5: Connect to the Gmail SMTP server using a secure SSL connection on port 465.
         # 🔍 Hint: Google -> "python smtplib.SMTP_SSL gmail"
-        context = smtplib.("smtp.gmail.com", 465)
+        context = smtplib.SMTP_SSL("smtp.gmail.com", 465)
         
         # TODO 6: Log in to the sender email account using the credentials from the .env file.
         context.login(SENDER_EMAIL, SENDER_PASSWORD)
