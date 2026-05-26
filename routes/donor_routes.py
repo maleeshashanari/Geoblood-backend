@@ -58,12 +58,12 @@ def get_my_profile(current_user: dict = Depends(get_current_user)):
 
 
 # TODO 1: Use the correct HTTP method decorator for UPDATING data.
-@router.________("/me", response_model=DonorResponse)
+@router.put("/me", response_model=DonorResponse)
 def update_my_profile(
     update_data: DonorUpdate,
     # TODO 2: Inject the dependency function that extracts and verifies the logged-in user's token.
     # 🔍 Hint: Google -> "fastapi Depends"
-    current_user: dict = ________(get_current_user)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Update the information of the logged-in donor.
@@ -71,7 +71,7 @@ def update_my_profile(
     # TODO 3: Convert the Pydantic model to a dictionary.
     # CRITICAL: We ONLY want to include fields the user actually sent, not the 'None' values.
     # 🔍 Hint: Google -> "pydantic model_dump exclude_unset"
-    update_dict = update_data.________(________=True)
+    update_dict = update_data.model_dump(exclude_unset=True)
 
     # If no data was sent, return an error
     if not update_dict:
@@ -84,7 +84,7 @@ def update_my_profile(
     # 🔍 Hint: Google -> "mongodb update set operator"
     db.donors.update_one(
         {"_id": current_user["_id"]},
-        {"________": update_dict}
+        {"$set": update_dict}
     )
 
     # Retrieve the updated data from the database and send it to the frontend
@@ -95,19 +95,19 @@ def update_my_profile(
 
 
 # TODO 5: Use the correct HTTP method decorator for DELETING data.
-@router.________("/me", status_code=status.HTTP_200_OK)
+@router.delete("/me", status_code=status.HTTP_200_OK)
 def delete_my_profile(current_user: dict = Depends(get_current_user)):
     """
     Permanently delete the logged-in donor's account from the system (Hard Delete).
     """
     # TODO 6: Call the PyMongo method to delete exactly one document that matches the given query.
     # 🔍 Hint: Google -> "pymongo delete one document"
-    result = db.donors.________({"_id": current_user["_id"]})
+    result = db.donors.delete.one({"_id": current_user["_id"]})
 
     # TODO 7: Check the property of the result object to see how many documents were actually deleted.
     # If it's 0, it means the deletion failed.
     # 🔍 Hint: Google -> "pymongo DeleteResult count"
-    if result.________ == 0:
+    if result.deleted_count == 0:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Sorry, an error occurred while deleting the account."
