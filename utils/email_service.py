@@ -75,3 +75,35 @@ def send_otp_email(target_email: str, otp_code: str) -> bool:
 
 
         
+def send_password_change_email(target_email: str) -> bool:
+    try:
+        message = MIMEMultipart("alternative")
+        
+        message["Subject"] = "GeoBlood - Password Change Confirmation"
+        message["From"] = f"GeoBlood System <{SENDER_EMAIL}>"
+        message["To"] = target_email
+
+        html = f"""
+        <html>
+          <body>
+            <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 500px; border: 1px solid #ddd; border-radius: 10px; text-align: center;">
+                <h2 style="color: #E63946;">Password Changed Successfully</h2>
+                <p style="color: #555;">Your GeoBlood account password has been changed. If you did not initiate this change, please contact our support team immediately.</p>
+            </div>
+          </body>
+        </html>
+        """
+        
+        part = MIMEText(html, "html")
+        message.attach(part)
+
+        context = smtplib.SMTP_SSL("smtp.gmail.com", 465)
+        context.login(SENDER_EMAIL, SENDER_PASSWORD)
+        context.sendmail(SENDER_EMAIL, target_email, message.as_string())
+        context.quit()
+
+        print(f"✅ Password change confirmation email sent to {target_email}!")
+        return True
+    except Exception as e:
+        print(f"❌ Error sending password change email: {e}")
+        return False        

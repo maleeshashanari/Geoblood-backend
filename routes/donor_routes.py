@@ -1,12 +1,12 @@
 from datetime import timedelta, datetime
 from fastapi import APIRouter, HTTPException, status, Depends
-from models.donor_model import DonorCreate, DonorResponse, DonorUpdate, OTPVerify
+from models.donor_model import DonorCreate, DonorResponse, DonorUpdate, OTPVerify, PasswordChangeRequest
 from database import db
-from utils.security import hash_password
+from utils.security import hash_password,verify_password
 from utils.dependencies import get_current_user  # For protected routes (if needed in the future)
 # from utils.sms import send_otp_sms, generate_otp  # For sending OTP SMS to donors
 
-from utils.email_service import generate_otp, send_otp_email
+from utils.email_service import generate_otp, send_otp_email,send_password_change_email
 
 # Configure the Router (Prefix and Swagger UI tag)
 router = APIRouter(
@@ -171,3 +171,55 @@ def soft_delete_my_profile(current_user: dict = Depends(get_current_user)):
         "message": "Your account has been deactivated. You can reactivate it by logging in again.",
         "soft_deleted_id": str(current_user["_id"])
     }
+    
+    
+    # donor password change request function
+@router.post("/me/request-password-change", status_code=status.HTTP_200_OK)
+def request_password_change_otp(current_user: dict = Depends(get_current_user)):
+    """Send an OTP to the email before changing the password"""
+    
+    # 1. Generate an OTP
+    new_otp = generate_otp()
+    
+    # 2. Temporarily save it in the user's document in the database
+    db.donors.update_one(
+        {"_id": current_user["_id"]},
+        {"$set": {"password_reset_otp": new_otp}}
+    )
+    
+    # 3. Send the OTP to the user's email
+    email_sent = send_otp_email(current_user["email"], new_otp)
+    
+    if not email_sent:
+        raise HTTPException(status_code=500, detail="Failed to send the OTP email.")
+        
+    return {"message": "The OTP code has been sent to your email address."}
+
+
+# donor password change function    
+@router.post("/me/change-password", status_code=status.HTTP_200_OK)
+def change_my_password(data: PasswordChangeRequest, current_user: dict = Depends(get_current_user)):
+  
+    """
+    Change the password of the logged-in donor after verifying the OTP and old password.
+    """
+    # 1. Check if the OTP matches
+    if current_user.get("password_reset_otp") != data.otp_code:
+        raise HTTPException(status_code=400, detail="The OTP code you entered is incorrect.")
+    
+    # 2. Check if the old password is correct
+    if not verify_password(data.old_password, current_user.get("password_hash")):
+        raise HTTPException(status_code=400, detail="The old password you entered is incorrect.")
+    
+    # 3. If everything is correct, update the password in the database and remove the temporary OTP
+    new_password_hash = hash_password(data.new_password)
+    
+    db.donors.update_one(
+        {"_id": current_user["_id"]},
+        {
+            "$set": {"password_hash": new_password_hash},
+            "$unset": {"password_reset_otp": ""}
+        }
+    )
+    send_password_change_email(current_user["email"])
+    return {"message": "Your password has been successfully changed!"}

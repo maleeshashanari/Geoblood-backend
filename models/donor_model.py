@@ -149,3 +149,8 @@ class DonordeleteResponse(BaseModel):
     message: str = Field(default="Donor account successfully deleted", description="Confirmation message")
 
 
+# password change model
+class PasswordChangeRequest(BaseModel):
+    otp_code: str = Field(..., description="OTP code sent to the user's email for verification")
+    old_password: str = Field(..., description="The user's current password for authentication")
+    new_password: str = Field(..., min_length=6, description="The new password the user wants to set (minimum 6 characters)")
