@@ -5,7 +5,7 @@ from database import db
 from utils.security import hash_password
 from utils.dependencies import get_current_user  # For protected routes (if needed in the future)
 # from utils.sms import send_otp_sms, generate_otp  # For sending OTP SMS to donors
-# sms වෙනුවට email_service ගෙනෙන්න
+
 from utils.email_service import generate_otp, send_otp_email
 
 # Configure the Router (Prefix and Swagger UI tag)
@@ -57,20 +57,17 @@ def get_my_profile(current_user: dict = Depends(get_current_user)):
     return current_user
 
 
-# TODO 1: Use the correct HTTP method decorator for UPDATING data.
+
 @router.put("/me", response_model=DonorResponse)
 def update_my_profile(
     update_data: DonorUpdate,
-    # TODO 2: Inject the dependency function that extracts and verifies the logged-in user's token.
-    # 🔍 Hint: Google -> "fastapi Depends"
+
     current_user: dict = Depends(get_current_user)
 ):
     """
     Update the information of the logged-in donor.
     """
-    # TODO 3: Convert the Pydantic model to a dictionary.
-    # CRITICAL: We ONLY want to include fields the user actually sent, not the 'None' values.
-    # 🔍 Hint: Google -> "pydantic model_dump exclude_unset"
+
     update_dict = update_data.model_dump(exclude_unset=True)
 
     # If no data was sent, return an error
@@ -80,8 +77,6 @@ def update_my_profile(
             detail="No data provided for update."
         )
 
-    # TODO 4: Use the MongoDB operator that modifies specific fields without replacing the entire document.
-    # 🔍 Hint: Google -> "mongodb update set operator"
     db.donors.update_one(
         {"_id": current_user["_id"]},
         {"$set": update_dict}
@@ -94,30 +89,7 @@ def update_my_profile(
     return updated_user
 
 
-# TODO 5: Use the correct HTTP method decorator for DELETING data.
-@router.delete("/me", status_code=status.HTTP_200_OK)
-def delete_my_profile(current_user: dict = Depends(get_current_user)):
-    """
-    Permanently delete the logged-in donor's account from the system (Hard Delete).
-    """
-    # TODO 6: Call the PyMongo method to delete exactly one document that matches the given query.
-    # 🔍 Hint: Google -> "pymongo delete one document"
-    result = db.donors.delete.one({"_id": current_user["_id"]})
 
-    # TODO 7: Check the property of the result object to see how many documents were actually deleted.
-    # If it's 0, it means the deletion failed.
-    # 🔍 Hint: Google -> "pymongo DeleteResult count"
-    if result.deleted_count == 0:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Sorry, an error occurred while deleting the account."
-        )
-
-    # Return success message
-    return {
-        "message": "Your account has been successfully removed from the system.",
-        "deleted_id": str(current_user["_id"])
-    }
 
 
 @router.post("/verify-otp", status_code=status.HTTP_200_OK)
@@ -142,16 +114,7 @@ def verify_phone_number(data: OTPVerify):
     if datetime.utcnow() > user.get("otp_expiry", datetime.utcnow()):
         raise HTTPException(status_code=400, detail="The OTP code has expired. Please request a new code.")
 
-    # 5. If everything is correct, set is_phone_verified = True in the database and remove OTP data
-    # db.donors.update_one(
-    #     {"_id": user["_id"]},
-    #     {
-    #         "$set": {"is_phone_verified": True},
-    #         "$unset": {"otp_code": "", "otp_expiry": ""}  # Remove for security
-    #     }
-    # )
 
-    # return {"message": "Phone number successfully verified!"}
     
     # 5. If everything is correct, set is_email_verified = True in the database
     db.donors.update_one(
@@ -163,3 +126,48 @@ def verify_phone_number(data: OTPVerify):
     )
 
     return {"message": "Email address successfully verified!"}
+
+
+# donor delete function (hard delete)
+@router.delete("/hard-delete", status_code=status.HTTP_200_OK)
+def hard_delete_my_profile(current_user: dict = Depends(get_current_user)):
+    """
+    Permanently delete the logged-in donor's account from the system.
+    """
+    result = db.donors.delete_one(
+        {"_id": current_user["_id"]}
+    )
+
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Sorry, an error occurred while deleting the account."
+        )
+
+    return {
+        "message": "Your account has been permanently deleted from the system.",
+        "hard_deleted_id": str(current_user["_id"])
+    }
+    
+    # donor soft delete function (set is_active to False instead of deleting the document)
+@router.delete("/soft-delete", status_code=status.HTTP_200_OK)
+def soft_delete_my_profile(current_user: dict = Depends(get_current_user)):
+    """
+    Soft delete the logged-in donor's account by setting is_active to False.
+    This way, the account can be reactivated later if needed.
+    """
+    result = db.donors.update_one(
+        {"_id": current_user["_id"]},
+        {"$set": {"is_active": False}}
+    )
+
+    if result.modified_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Sorry, an error occurred while deactivating the account."
+        )
+
+    return {
+        "message": "Your account has been deactivated. You can reactivate it by logging in again.",
+        "soft_deleted_id": str(current_user["_id"])
+    }

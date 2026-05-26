@@ -80,6 +80,10 @@ class DonorCreate(BaseModel):
         default="donor",
         description="System role assigned to the user"
     )
+    is_active: bool = Field(
+        default=True,
+        description="Whether the donor's account is active or has been deactivated"
+    )
     
     is_email_verified: bool = Field(
         default=False, 
