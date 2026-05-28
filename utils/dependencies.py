@@ -41,3 +41,33 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
     user["id"] = str(user["_id"])
     
     return user
+
+
+def get_current_hospital(token: str = Depends(oauth2_scheme)):
+    """Verify the token and retrieve the logged-in hospital"""
+    
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Token has expired or is invalid. Please log in again.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    
+    try:
+        # 1. Decode the token and extract the ID (sub) inside it
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        hospital_id: str = payload.get("sub")
+        
+        if hospital_id is None:
+            raise credentials_exception
+            
+    except jwt.PyJWTError:
+        raise credentials_exception
+        
+    # 2. Find the corresponding hospital from the database (using ObjectId)
+    hospital = db.hospitals.find_one({"_id": ObjectId(hospital_id)})
+    
+    if hospital is None:
+        raise credentials_exception
+        
+    # 3. Return the hospital data
+    return hospital

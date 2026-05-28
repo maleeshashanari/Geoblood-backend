@@ -107,3 +107,46 @@ def send_password_change_email(target_email: str) -> bool:
     except Exception as e:
         print(f"❌ Error sending password change email: {e}")
         return False        
+    
+    
+def send_blood_request_email(donor_email: str, donor_name: str, hospital_name: str, blood_group: str, date: str, time: str, contact: str) -> bool:
+    """අදාළ නගරයේ සිටින Donors ලාට හදිසි ලේ ඉල්ලීමේ පණිවිඩය යැවීම"""
+    try:
+        message = MIMEMultipart("alternative")
+        message["Subject"] = f"URGENT: {blood_group} Blood Required at {hospital_name}!"
+        message["From"] = f"GeoBlood Emergency <{SENDER_EMAIL}>"
+        message["To"] = donor_email
+
+        html = f"""
+        <html>
+          <body style="font-family: Arial, sans-serif; background-color: #f9f9f9; padding: 20px;">
+            <div style="max-width: 600px; margin: auto; background: white; padding: 20px; border-top: 5px solid #E63946; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                <h2 style="color: #E63946; text-align: center;">🚨 URGENT BLOOD DONATION NEEDED</h2>
+                <p>Hello <strong>{donor_name}</strong>,</p>
+                <p>A hospital in your city urgently needs your blood type (<strong>{blood_group}</strong>) to save a life. You are receiving this message because you are a registered superhero on GeoBlood!</p>
+                
+                <div style="background-color: #fff3f3; padding: 15px; border-left: 4px solid #E63946; margin: 20px 0;">
+                    <p style="margin: 5px 0;">🏥 <strong>Hospital:</strong> {hospital_name}</p>
+                    <p style="margin: 5px 0;">🩸 <strong>Blood Type:</strong> <span style="color: red; font-weight: bold; font-size: 18px;">{blood_group}</span></p>
+                    <p style="margin: 5px 0;">📅 <strong>Date Needed:</strong> {date}</p>
+                    <p style="margin: 5px 0;">⏰ <strong>Time:</strong> {time}</p>
+                    <p style="margin: 5px 0;">📞 <strong>Contact:</strong> {contact}</p>
+                </div>
+                
+                <p>If you are available to donate, please head to the hospital or contact them immediately. Your quick action could save a life today.</p>
+                <p style="color: #888; font-size: 12px; text-align: center; margin-top: 30px;">Thank you for being a part of GeoBlood.</p>
+            </div>
+          </body>
+        </html>
+        """
+        part = MIMEText(html, "html")
+        message.attach(part)
+
+        context = smtplib.SMTP_SSL("smtp.gmail.com", 465)
+        context.login(SENDER_EMAIL, SENDER_PASSWORD)
+        context.sendmail(SENDER_EMAIL, donor_email, message.as_string())
+        context.quit()
+        return True
+    except Exception as e:
+        print(f"❌ Error sending emergency email to {donor_email}: {e}")
+        return False    
