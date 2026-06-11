@@ -4,7 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
 import database
-
+ 
 # class GeoLocation(________):
 #     """
 #     Sub-model to represent a GeoJSON Point.
@@ -123,7 +123,7 @@ class DonorUpdate(BaseModel):
     Template used for partial profile updates.
     All fields are 'Optional' because the user might only update one thing at a time.
     """
-    # TODO 12: Wrap these types so they accept either the value OR 'None'.
+    #  Wrap these types so they accept either the value OR 'None'.
     # 🔍 Hint: Google -> "python typing optional"
     full_name: Optional[str] = Field(None, min_length=3)
     phone_number: Optional[str] = Field(None, min_length=10, max_length=15)
